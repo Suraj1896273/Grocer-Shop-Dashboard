@@ -1,6 +1,7 @@
 
 import streamlit as st
 import pandas as pd
+import matplotlib.pyplot as plt
 
 st.set_page_config(
     page_title="Grocery Shop Dashboard",
@@ -351,6 +352,36 @@ if missing_columns:
     st.stop()
 
 
+# Convert Numeric Columns
+df["quantity"] = pd.to_numeric(
+    df["quantity"], errors="coerce"
+)
+
+df["total_amount_inr"] = pd.to_numeric(
+    df["total_amount_inr"], errors="coerce"
+)
+
+df["unit_price_inr"] = pd.to_numeric(
+    df["unit_price_inr"], errors="coerce"
+)
+
+# Convert Date Column
+df["date"] = pd.to_datetime(
+    df["date"], errors="coerce"
+)
+
+# Remove Invalid Rows
+df = df.dropna(
+    subset=[
+        "date",
+        "quantity",
+        "total_amount_inr",
+        "product_name",
+        "payment_mode"
+    ]
+)
+
+
 # Calculate Dashboard Values
 total_sale = df["total_amount_inr"].sum()
 
@@ -419,6 +450,33 @@ if menu == "🏠 Home":
     st.subheader("📋 Grocery Shop Sales Dataset")
     st.dataframe(df, use_container_width=True)
 
+    # Top 5 Selling Products
+    st.subheader("📊 Top 5 Selling Products")
+
+    top_products = (
+        df.groupby("product_name")["quantity"]
+        .sum()
+        .nlargest(5)
+    )
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.bar(
+        top_products.index,
+        top_products.values,
+        color="green"
+    )
+
+    ax.set_title("Top 5 Selling Products")
+    ax.set_xlabel("Product Name")
+    ax.set_ylabel("Quantity Sold")
+
+    plt.xticks(rotation=30)
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
 
 # SALES ANALYSIS PAGE
 elif menu == "📊 Sales Analysis":
@@ -431,6 +489,76 @@ elif menu == "📊 Sales Analysis":
     ).reset_index()
 
     st.dataframe(sales, use_container_width=True)
+
+    # Bar Chart - Total Sales by Product
+    st.subheader("📊 Total Sales by Product")
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.bar(
+        sales["product_name"],
+        sales["Total_Sales"],
+        color="skyblue"
+    )
+
+    ax.set_title("Product Wise Total Sales")
+    ax.set_xlabel("Product Name")
+    ax.set_ylabel("Total Sales (₹)")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Line Chart - Units Sold by Product
+    st.subheader("📈 Units Sold by Product")
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.plot(
+        sales["product_name"],
+        sales["Units_Sold"],
+        marker="o",
+        linestyle="-",
+        color="green"
+    )
+
+    ax.set_title("Product Wise Units Sold")
+    ax.set_xlabel("Product Name")
+    ax.set_ylabel("Units Sold")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Daily Sales Trend
+    st.subheader("📅 Daily Sales Trend")
+
+    daily_sales = df.groupby(
+        df["date"].dt.date
+    )["total_amount_inr"].sum().reset_index()
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.plot(
+        daily_sales["date"],
+        daily_sales["total_amount_inr"],
+        marker="o",
+        color="purple"
+    )
+
+    ax.set_title("Daily Sales Trend")
+    ax.set_xlabel("Date")
+    ax.set_ylabel("Total Sales (₹)")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
 
 
 # PRODUCTS PAGE
@@ -446,6 +574,52 @@ elif menu == "📦 Products":
 
     st.dataframe(products, use_container_width=True)
 
+    # Histogram - Quantity Distribution
+    st.subheader("📊 Quantity Distribution")
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.hist(
+        products["Units_Sold"],
+        bins=10,
+        color="orange",
+        edgecolor="black"
+    )
+
+    ax.set_title("Distribution of Units Sold")
+    ax.set_xlabel("Units Sold")
+    ax.set_ylabel("Frequency")
+
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Category Wise Product Quantity
+    st.subheader("📦 Category Wise Quantity Sold")
+
+    category_sales = df.groupby(
+        "category"
+    )["quantity"].sum()
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    ax.bar(
+        category_sales.index,
+        category_sales.values,
+        color="teal"
+    )
+
+    ax.set_title("Category Wise Quantity Sold")
+    ax.set_xlabel("Category")
+    ax.set_ylabel("Quantity Sold")
+
+    plt.xticks(rotation=20)
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
 
 # PAYMENT ANALYSIS PAGE
 elif menu == "💳 Payment Analysis":
@@ -458,3 +632,43 @@ elif menu == "💳 Payment Analysis":
     ).reset_index()
 
     st.dataframe(payments, use_container_width=True)
+
+    # Pie Chart - Payment Mode Distribution
+    st.subheader("💳 Payment Mode Distribution")
+
+    fig, ax = plt.subplots(figsize=(3,3))
+
+    ax.pie(
+        payments["Total_Transactions"],
+        labels=payments["payment_mode"],
+        autopct="%1.1f%%",
+        startangle=90,
+        shadow=True
+    )
+
+    ax.set_title("Payment Mode Distribution")
+
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Bar Chart - Payment Wise Sales
+    st.subheader("📊 Payment Mode Wise Sales")
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+
+    ax.bar(
+        payments["payment_mode"],
+        payments["Total_Sales"],
+        color=["skyblue", "orange", "lightgreen"]
+    )
+
+    ax.set_title("Payment Mode Wise Total Sales")
+    ax.set_xlabel("Payment Mode")
+    ax.set_ylabel("Total Sales (₹)")
+
+    plt.tight_layout()
+
+    st.pyplot(fig)
+    plt.close(fig)
